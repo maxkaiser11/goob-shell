@@ -9,7 +9,7 @@ pub fn repl() {
     let stdin = io::stdin();
     println!("Goob Shell");
     loop {
-        print!("$ ");
+        print!("🦀 ");
         io::stdout().flush().unwrap();
 
         let mut cmd = String::new();
