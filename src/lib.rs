@@ -1,8 +1,9 @@
+use core::error;
 use std::{
-    env::current_dir,
-    fs,
-    io::{self, Write},
+    env::current_dir, fs, io::{self, Write}, path::{Path, PathBuf},
 };
+
+use clearscreen::clear;
 
 pub fn repl() {
     let stdin = io::stdin();
@@ -30,11 +31,20 @@ pub fn repl() {
                         }
                     }
                     "ls" => {
-                        if let Err(e) = ls() {
-                            eprintln!("{e}")
-                        }
+                        let result = match cmd_vec.get(1) {
+                            Some(arg) => ls(&expand_tilde(arg), &mut io::stdout()),
+                            None => current_dir().and_then(|dir| ls(&dir, &mut io::stdout())),
+                        };
+                        if let Err(e) = result {
+                            eprintln!("{e}");
+                        };
                     }
                     "echo" => echo(cmd_vec[1..].join(" ").as_str()),
+                    "clear" => {
+                        if let Err(e) = clear_screen() {
+                            eprintln!("{e}");
+                        };
+                    },
                     _ => eprintln!("unknown command"),
                 }
             }
@@ -52,15 +62,77 @@ fn pwd() -> io::Result<()> {
     Ok(())
 }
 
-fn ls() -> io::Result<()> {
-    let path = current_dir()?;
-    let paths = fs::read_dir(path)?;
-    for path in paths {
-        println!("{}", path?.file_name().display());
+fn ls(path: &Path, out: &mut impl Write) -> io::Result<()> {
+    for entry in fs::read_dir(path)? {
+        writeln!(out, "{}", entry?.file_name().display())?;
     }
     Ok(())
+}
+
+fn expand_tilde(arg: &str) -> PathBuf {
+    if let Ok(home) = std::env::var("HOME") {
+        if arg == "~" {
+            return PathBuf::from(home);
+        }
+        if let Some(rest) = arg.strip_prefix("~/") {
+            return PathBuf::from(home).join(rest);
+        }
+    }
+    PathBuf::from(arg)
 }
 
 fn echo(content: &str) {
     println!("{}", content);
 }
+
+fn clear_screen() -> Result<(), clearscreen::Error> {
+    clear()
+}
+
+
+fn cd() {
+    // TODO: implement cd command
+    todo!()
+}
+
+fn cat() {
+    // TODO: implement cat command
+    todo!()
+}
+
+
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+use super::*;
+
+    #[test]
+    fn ls_lists_files_in_dir() {
+        let dir = std::env::temp_dir().join("goob_shell_ls_test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("a.txt"), "").unwrap();
+        fs::write(dir.join("b.txt"), "").unwrap();
+
+        let mut buf = Vec::new();
+        ls(&dir, &mut buf).unwrap();
+
+        let ouput = String::from_utf8(buf).unwrap();
+        let mut names: Vec<&str> = ouput.lines().collect();
+        names.sort();
+        assert_eq!(names, ["a.txt", "b.txt"]);
+
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn ls_errors_on_missing_dir() {
+        let mut buf = Vec::new();
+        let result = ls(Path::new("/definetely/not/a/real/dir"), &mut buf);
+        assert!(result.is_err());
+    }
+}
+
+
+
