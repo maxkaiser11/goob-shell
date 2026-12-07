@@ -7,7 +7,6 @@ use clearscreen::clear;
 
 pub fn repl() {
     let stdin = io::stdin();
-    println!("Goob Shell");
     loop {
         print!("🦀 ");
         io::stdout().flush().unwrap();
