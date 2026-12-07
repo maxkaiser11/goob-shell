@@ -47,7 +47,7 @@ fn ls() -> io::Result<()> {
     let path = current_dir()?;
     let paths = fs::read_dir(path).unwrap();
     for path in paths {
-        println!("{}", path.unwrap().path().display());
+        println!("{}", path.unwrap().file_name().display());
     }
     Ok(())
 }
