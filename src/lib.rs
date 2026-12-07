@@ -1,4 +1,8 @@
-use std::{env::current_dir, fs, io::{self, Write}};
+use std::{
+    env::current_dir,
+    fs,
+    io::{self, Write},
+};
 
 pub fn repl() {
     let stdin = io::stdin();
@@ -19,16 +23,18 @@ pub fn repl() {
                 match cmd_vec[0] {
                     "exit" => {
                         break;
-                    },
-                    "pwd" => {
-                        if let Err(e) = pwd() { eprintln!("{e}")}
-                    },
-                    "ls" => {
-                        if let Err(e) = ls() { eprintln!("{e}")}
                     }
-                    "echo" => {
-                        echo(cmd_vec[1..].join(" ").as_str())
-                    },
+                    "pwd" => {
+                        if let Err(e) = pwd() {
+                            eprintln!("{e}")
+                        }
+                    }
+                    "ls" => {
+                        if let Err(e) = ls() {
+                            eprintln!("{e}")
+                        }
+                    }
+                    "echo" => echo(cmd_vec[1..].join(" ").as_str()),
                     _ => eprintln!("unknown command"),
                 }
             }
