@@ -1,5 +1,7 @@
+use std::env::current_dir;
 use std::io::{Write, stdin};
 use std::io;
+use std::path::PathBuf;
 
 fn main() {
     let stdin = io::stdin();
@@ -15,7 +17,8 @@ fn main() {
                 let cmd = cmd.trim();
                 if cmd.is_empty() { continue; }
                 if cmd == "exit" { break; }
-                println!("you typed: {cmd}");
+                // println!("you typed: {cmd}");
+                if cmd == "pwd" { pwd(); }
             }
             Err(e) => {
                 eprintln!("read error: {e}");
@@ -23,4 +26,10 @@ fn main() {
             }
         }
     }
+}
+
+fn pwd() -> io::Result<()> {
+    let path = current_dir()?;
+    println!("{}", path.display());
+    Ok(())
 }
