@@ -1,6 +1,6 @@
 use core::error;
 use std::{
-    env::{self, current_dir}, fs, io::{self, Write}, path::{Path, PathBuf},
+    env::{self, current_dir}, error::Error, fs, io::{self, Write}, os, path::{self, Path, PathBuf},
 };
 
 use clearscreen::clear;
@@ -45,7 +45,20 @@ pub fn repl() {
                         };
                     },
                     "cd" => {
-                        cd(expand_tilde(cmd_vec[1]));
+                        let target = cmd_vec.get(1).copied().unwrap_or("~");
+                        if let Err(e) = cd(&expand_tilde(target)) {
+                            eprintln!("cd: {target}: {e}");
+                        }
+                    },
+                    "cat" => {
+                        if cmd_vec.len() < 2 {
+                            eprintln!("cat: missing file operand");
+                        }
+                        for arg in &cmd_vec[1..] {
+                            if let Err(e) = cat(&expand_tilde(arg), &mut io::stdout()) {
+                                eprintln!("cat: {arg}: {e}");
+                            }
+                        }
                     }
                     _ => eprintln!("unknown command"),
                 }
@@ -92,19 +105,15 @@ fn clear_screen() -> Result<(), clearscreen::Error> {
 }
 
 
-fn cd(path: PathBuf) {
-    if path.is_empty() && let Err(e) = env::set_current_dir(&path) {
-            eprintln!("{e}");
-    }
-    if let Err(e) = env::set_current_dir(&path) {
-        eprintln!("{e}");
-    }
+fn cd(path: &Path) -> io::Result<()> {
+    env::set_current_dir(&path)}
+
+fn cat(path: &Path, out: &mut impl Write) -> io::Result<()> {
+    let bytes = fs::read(path)?;
+    out.write_all(&bytes);
+    Ok(())
 }
 
-fn cat() {
-    // TODO: implement cat command
-    todo!()
-}
 
 
 
@@ -132,11 +141,30 @@ use super::*;
 
         fs::remove_dir_all(&dir).unwrap();
     }
-
+    
+    #[test]
     fn ls_errors_on_missing_dir() {
         let mut buf = Vec::new();
         let result = ls(Path::new("/definetely/not/a/real/dir"), &mut buf);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn cat_prints_file_contents() {
+        let file = std::env::temp_dir().join("goob_shell_ls_test.txt");
+        fs::write(&file, "hello\nworld\n").unwrap();
+
+        let mut buf = Vec::new();
+        cat(&file, &mut buf).unwrap();
+
+        assert_eq!(String::from_utf8(buf).unwrap(), "hello\nworld\n");
+        fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn cat_errors_on_missing_file() {
+        let mut buf = Vec::new();
+        assert!(cat(Path::new("/definite/not/a/file"), &mut buf).is_err());
     }
 }
 
