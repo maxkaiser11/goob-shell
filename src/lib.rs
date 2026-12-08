@@ -1,6 +1,6 @@
 use core::error;
 use std::{
-    env::current_dir, fs, io::{self, Write}, path::{Path, PathBuf},
+    env::{self, current_dir}, fs, io::{self, Write}, path::{Path, PathBuf},
 };
 
 use clearscreen::clear;
@@ -44,6 +44,9 @@ pub fn repl() {
                             eprintln!("{e}");
                         };
                     },
+                    "cd" => {
+                        cd(expand_tilde(cmd_vec[1]));
+                    }
                     _ => eprintln!("unknown command"),
                 }
             }
@@ -89,9 +92,13 @@ fn clear_screen() -> Result<(), clearscreen::Error> {
 }
 
 
-fn cd() {
-    // TODO: implement cd command
-    todo!()
+fn cd(path: PathBuf) {
+    if path.is_empty() && let Err(e) = env::set_current_dir(&path) {
+            eprintln!("{e}");
+    }
+    if let Err(e) = env::set_current_dir(&path) {
+        eprintln!("{e}");
+    }
 }
 
 fn cat() {
