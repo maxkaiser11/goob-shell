@@ -1,6 +1,5 @@
-use core::error;
 use std::{
-    env::{self, current_dir}, error::Error, fs, io::{self, Write}, os, path::{self, Path, PathBuf},
+    env::{current_dir, self}, fs, io::{self, Write}, path::{Path, PathBuf},
 };
 
 use clearscreen::clear;
@@ -106,11 +105,11 @@ fn clear_screen() -> Result<(), clearscreen::Error> {
 
 
 fn cd(path: &Path) -> io::Result<()> {
-    env::set_current_dir(&path)}
+    env::set_current_dir(path)}
 
 fn cat(path: &Path, out: &mut impl Write) -> io::Result<()> {
     let bytes = fs::read(path)?;
-    out.write_all(&bytes);
+    out.write_all(&bytes)?;
     Ok(())
 }
 
